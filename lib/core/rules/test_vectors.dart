@@ -16,6 +16,79 @@ class RulesTestVector {
   final Map<int, int> expectedScores;
 }
 
+const List<RulesTestVector> innsCathedralsVectors = <RulesTestVector>[
+  RulesTestVector(
+    name: 'inn on completed road doubles points',
+    playerIds: <int>[1],
+    duringGameEvents: <FeatureScoreEvent>[
+      FeatureScoreEvent(
+        playerId: 1,
+        feature: FeatureKind.road,
+        phase: ScorePhase.duringGame,
+        tileCount: 4,
+        hasInn: true,
+      ),
+    ],
+    endgameInput: EndgameInput(),
+    // 4 tiles × 2 = 8
+    expectedScores: <int, int>{1: 8},
+  ),
+  RulesTestVector(
+    name: 'inn on incomplete road scores zero at endgame',
+    playerIds: <int>[1],
+    duringGameEvents: <FeatureScoreEvent>[],
+    endgameInput: EndgameInput(
+      incompleteFeatures: <FeatureScoreEvent>[
+        FeatureScoreEvent(
+          playerId: 1,
+          feature: FeatureKind.road,
+          phase: ScorePhase.endGame,
+          tileCount: 3,
+          hasInn: true,
+        ),
+      ],
+    ),
+    // Incomplete inn-road → 0
+    expectedScores: <int, int>{1: 0},
+  ),
+  RulesTestVector(
+    name: 'cathedral on completed city triples points',
+    playerIds: <int>[1],
+    duringGameEvents: <FeatureScoreEvent>[
+      FeatureScoreEvent(
+        playerId: 1,
+        feature: FeatureKind.city,
+        phase: ScorePhase.duringGame,
+        tileCount: 3,
+        shieldCount: 1,
+        hasCathedral: true,
+      ),
+    ],
+    endgameInput: EndgameInput(),
+    // (3 tiles + 1 shield) × 3 = 12
+    expectedScores: <int, int>{1: 12},
+  ),
+  RulesTestVector(
+    name: 'cathedral on incomplete city scores zero at endgame',
+    playerIds: <int>[1],
+    duringGameEvents: <FeatureScoreEvent>[],
+    endgameInput: EndgameInput(
+      incompleteFeatures: <FeatureScoreEvent>[
+        FeatureScoreEvent(
+          playerId: 1,
+          feature: FeatureKind.city,
+          phase: ScorePhase.endGame,
+          tileCount: 4,
+          shieldCount: 2,
+          hasCathedral: true,
+        ),
+      ],
+    ),
+    // Incomplete cathedral-city → 0
+    expectedScores: <int, int>{1: 0},
+  ),
+];
+
 const List<RulesTestVector> baseFarmersVectors = <RulesTestVector>[
   RulesTestVector(
     name: 'single player mixed scoring',

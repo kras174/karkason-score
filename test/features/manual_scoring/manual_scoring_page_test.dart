@@ -24,9 +24,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Каркассон'), findsOneWidget);
-    expect(find.text('+ Дорога'), findsOneWidget);
-    expect(find.text('+ Город'), findsOneWidget);
-    expect(find.text('+ Монастырь'), findsOneWidget);
+    // Кнопки теперь инлайн на каждой карточке игрока (2 игрока по умолчанию)
+    expect(find.text('Дорога'), findsNWidgets(2));
+    expect(find.text('Город'), findsNWidgets(2));
+    expect(find.text('Монастырь'), findsNWidgets(2));
     expect(find.text('Итоги игры'), findsOneWidget);
   });
 }

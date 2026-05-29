@@ -20,6 +20,22 @@ void main() {
     }
   });
 
+  group('Inns & Cathedrals vectors', () {
+    const ScoringEngine engine = ScoringEngine();
+
+    for (final RulesTestVector vector in innsCathedralsVectors) {
+      test(vector.name, () {
+        final ScoreComputation computation = engine.compute(
+          playerIds: vector.playerIds,
+          duringGameEvents: vector.duringGameEvents,
+          endgame: vector.endgameInput,
+        );
+
+        expect(computation.toPointsMap(), vector.expectedScores);
+      });
+    }
+  });
+
   test('farm majority zero farmers scores nothing', () {
     const ScoringEngine engine = ScoringEngine();
     final ScoreComputation result = engine.compute(

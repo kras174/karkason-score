@@ -79,8 +79,18 @@ class ScoringEngine {
   int _scoreFeatureEvent(FeatureScoreEvent event) {
     switch (event.feature) {
       case FeatureKind.road:
+        if (event.hasInn) {
+          // Tavern: complete road scores double; incomplete at endgame scores 0.
+          return event.phase == ScorePhase.duringGame ? event.tileCount * 2 : 0;
+        }
         return event.tileCount;
       case FeatureKind.city:
+        if (event.hasCathedral) {
+          // Cathedral: complete city scores ×3 per tile+shield; incomplete scores 0.
+          return event.phase == ScorePhase.duringGame
+              ? (event.tileCount + event.shieldCount) * 3
+              : 0;
+        }
         if (event.phase == ScorePhase.duringGame) {
           return (event.tileCount * 2) + (event.shieldCount * 2);
         }

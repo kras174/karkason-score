@@ -130,6 +130,21 @@ class ManualScoringController extends AsyncNotifier<ManualScoringState> {
     );
   }
 
+  Future<void> newGame() async {
+    final ManualScoringRepository repository =
+        await ref.read(manualScoringRepositoryProvider.future);
+    await repository.clearAll();
+
+    final ManualScoringState current = await future;
+    state = AsyncData(
+      _recompute(
+        players: current.players,
+        duringGameEvents: const <FeatureScoreEvent>[],
+        endgameInput: const EndgameInput(),
+      ),
+    );
+  }
+
   Future<void> applyEndgameInput(EndgameInput endgameInput) async {
     final ManualScoringState current = await future;
     state = AsyncData(

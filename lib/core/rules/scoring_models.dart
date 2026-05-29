@@ -19,6 +19,8 @@ class FeatureScoreEvent {
     required this.tileCount,
     this.shieldCount = 0,
     this.monasteryTilesCovered = 0,
+    this.hasInn = false,
+    this.hasCathedral = false,
   });
 
   final int playerId;
@@ -27,6 +29,10 @@ class FeatureScoreEvent {
   final int tileCount;
   final int shieldCount;
   final int monasteryTilesCovered;
+  /// Inns & Cathedrals: tavern on road → ×2 when complete, 0 when incomplete.
+  final bool hasInn;
+  /// Inns & Cathedrals: cathedral in city → ×3 when complete, 0 when incomplete.
+  final bool hasCathedral;
 
   Map<String, Object?> toJson() {
     return <String, Object?>{
@@ -36,6 +42,8 @@ class FeatureScoreEvent {
       'tileCount': tileCount,
       'shieldCount': shieldCount,
       'monasteryTilesCovered': monasteryTilesCovered,
+      'hasInn': hasInn,
+      'hasCathedral': hasCathedral,
     };
   }
 
@@ -51,6 +59,8 @@ class FeatureScoreEvent {
       tileCount: json['tileCount']! as int,
       shieldCount: (json['shieldCount'] as int?) ?? 0,
       monasteryTilesCovered: (json['monasteryTilesCovered'] as int?) ?? 0,
+      hasInn: (json['hasInn'] as bool?) ?? false,
+      hasCathedral: (json['hasCathedral'] as bool?) ?? false,
     );
   }
 }

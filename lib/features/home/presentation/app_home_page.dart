@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../manual_scoring/presentation/manual_scoring_page.dart';
-import '../../multiplayer/presentation/multiplayer_page.dart';
 import '../../photo_scoring/presentation/photo_scoring_page.dart';
 
 class AppHomePage extends StatefulWidget {
@@ -16,13 +15,11 @@ class _AppHomePageState extends State<AppHomePage> {
 
   static const List<Widget> _pages = <Widget>[
     ManualScoringPage(embedInScaffold: true),
-    MultiplayerPage(),
     PhotoScoringPage(),
   ];
 
   static const List<String> _titles = <String>[
     'Подсчёт очков',
-    'Мультиплеер',
     'Фото-анализ',
   ];
 
@@ -60,10 +57,6 @@ class _AppHomePageState extends State<AppHomePage> {
           NavigationDestination(
             icon: Icon(Icons.scoreboard),
             label: 'Очки',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.wifi_tethering),
-            label: 'Мульти',
           ),
           NavigationDestination(
             icon: Icon(Icons.camera_alt),
