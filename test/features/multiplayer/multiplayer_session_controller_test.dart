@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:carcassonne_score_app/features/multiplayer/application/multiplayer_session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';

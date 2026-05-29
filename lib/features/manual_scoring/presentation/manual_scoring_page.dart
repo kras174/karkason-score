@@ -172,7 +172,7 @@ class ManualScoringPage extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   DropdownButtonFormField<int>(
-                    value: selectedPlayer,
+                    initialValue: selectedPlayer,
                     decoration: const InputDecoration(labelText: 'Player'),
                     items: players
                         .map(
@@ -254,7 +254,7 @@ class _PlayerCountPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     int selectedCount = initialCount;
     return DropdownButtonFormField<int>(
-      value: selectedCount,
+      initialValue: selectedCount,
       decoration: const InputDecoration(labelText: 'Players'),
       items: List<DropdownMenuItem<int>>.generate(
         5,

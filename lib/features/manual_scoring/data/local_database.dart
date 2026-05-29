@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -18,20 +19,36 @@ class PersistedScoreEvent {
 }
 
 class ManualScoringDatabase {
-  ManualScoringDatabase._(this._db);
+  ManualScoringDatabase._(this._db)
+      : _webEvents = null,
+        _nextWebId = 1;
 
-  final DatabaseConnectionUser _db;
+  ManualScoringDatabase._web()
+      : _db = null,
+        _webEvents = <PersistedScoreEvent>[],
+        _nextWebId = 1;
+
+  final _ManualScoringDriftDatabase? _db;
+  final List<PersistedScoreEvent>? _webEvents;
+  int _nextWebId;
 
   static Future<ManualScoringDatabase> open() async {
+    if (kIsWeb) {
+      return ManualScoringDatabase._web();
+    }
+
     final QueryExecutor executor = driftDatabase(name: 'manual_scoring.sqlite');
-    final DatabaseConnectionUser db = DatabaseConnectionUser(executor);
+    final _ManualScoringDriftDatabase db = _ManualScoringDriftDatabase(executor);
     final ManualScoringDatabase instance = ManualScoringDatabase._(db);
     await instance._initialize();
     return instance;
   }
 
   Future<void> _initialize() async {
-    await _db.customStatement('''
+    if (kIsWeb) {
+      return;
+    }
+    await _db!.customStatement('''
       CREATE TABLE IF NOT EXISTS score_events(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         created_at_ms INTEGER NOT NULL,
@@ -41,7 +58,11 @@ class ManualScoringDatabase {
   }
 
   Future<List<PersistedScoreEvent>> loadEvents() async {
-    final List<QueryRow> rows = await _db.customSelect(
+    if (kIsWeb) {
+      return List<PersistedScoreEvent>.from(_webEvents!);
+    }
+
+    final List<QueryRow> rows = await _db!.customSelect(
       'SELECT id, created_at_ms, payload_json FROM score_events ORDER BY id ASC;',
     ).get();
 
@@ -59,28 +80,63 @@ class ManualScoringDatabase {
   }
 
   Future<int> insertEvent(FeatureScoreEvent event) async {
-    return _db.customInsert(
+    if (kIsWeb) {
+      final int id = _nextWebId++;
+      _webEvents!.add(
+        PersistedScoreEvent(
+          id: id,
+          createdAtEpochMs: DateTime.now().millisecondsSinceEpoch,
+          event: event,
+        ),
+      );
+      return id;
+    }
+
+    return _db!.customInsert(
       'INSERT INTO score_events(created_at_ms, payload_json) VALUES (?, ?);',
       variables: <Variable<Object>>[
         Variable<int>(DateTime.now().millisecondsSinceEpoch),
         Variable<String>(jsonEncode(event.toJson())),
       ],
-      updates: <TableInfo<Table, Object?>>[],
     );
   }
 
   Future<void> deleteLatestEvent() async {
-    await _db.customStatement('''
+    if (kIsWeb) {
+      if (_webEvents!.isNotEmpty) {
+        _webEvents.removeLast();
+      }
+      return;
+    }
+
+    await _db!.customStatement('''
       DELETE FROM score_events
       WHERE id = (SELECT id FROM score_events ORDER BY id DESC LIMIT 1);
     ''');
   }
 
   Future<void> clearAll() async {
-    await _db.customStatement('DELETE FROM score_events;');
+    if (kIsWeb) {
+      _webEvents!.clear();
+      return;
+    }
+    await _db!.customStatement('DELETE FROM score_events;');
   }
 
   Future<void> close() async {
-    await _db.close();
+    if (kIsWeb) {
+      return;
+    }
+    await _db!.close();
   }
+}
+
+class _ManualScoringDriftDatabase extends GeneratedDatabase {
+  _ManualScoringDriftDatabase(QueryExecutor executor) : super(executor);
+
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables => const <TableInfo<Table, Object?>>[];
+
+  @override
+  int get schemaVersion => 1;
 }

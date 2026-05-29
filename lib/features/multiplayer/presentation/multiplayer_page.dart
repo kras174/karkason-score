@@ -72,8 +72,8 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
         const SizedBox(height: 12),
         _AdjustmentCard(
           players: state.players,
-          onAddDelta: (int playerId, int delta) {
-            controller.addScoreDelta(
+          onAddDelta: (int playerId, int delta) async {
+            await controller.addScoreDelta(
               playerId: playerId,
               delta: delta,
             );
@@ -199,7 +199,7 @@ class _PlayersPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<int>(
-      value: currentCount,
+      initialValue: currentCount,
       decoration: const InputDecoration(labelText: 'Players in session'),
       items: List<DropdownMenuItem<int>>.generate(
         5,
@@ -262,7 +262,7 @@ class _AdjustmentCardState extends State<_AdjustmentCard> {
         child: Column(
           children: <Widget>[
             DropdownButtonFormField<int>(
-              value: _selectedPlayer,
+              initialValue: _selectedPlayer,
               decoration: const InputDecoration(labelText: 'Player'),
               items: widget.players
                   .map(
@@ -280,7 +280,7 @@ class _AdjustmentCardState extends State<_AdjustmentCard> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
-              value: _delta,
+              initialValue: _delta,
               decoration: const InputDecoration(labelText: 'Points delta'),
               items: const <DropdownMenuItem<int>>[
                 DropdownMenuItem<int>(value: -4, child: Text('-4')),

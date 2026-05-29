@@ -1,5 +1,4 @@
 import 'package:carcassonne_score_app/features/manual_scoring/application/manual_scoring_controller.dart';
-import 'package:carcassonne_score_app/features/manual_scoring/data/manual_scoring_repository.dart';
 import 'package:carcassonne_score_app/features/manual_scoring/presentation/manual_scoring_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

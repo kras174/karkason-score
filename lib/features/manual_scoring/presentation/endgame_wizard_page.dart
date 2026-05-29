@@ -219,7 +219,7 @@ class _IncompleteFeatureCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: DropdownButtonFormField<int>(
-                    value: draft.playerId,
+                    initialValue: draft.playerId,
                     decoration: const InputDecoration(labelText: 'Player'),
                     items: players
                         .map(
@@ -239,7 +239,7 @@ class _IncompleteFeatureCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<FeatureKind>(
-                    value: draft.feature,
+                    initialValue: draft.feature,
                     decoration: const InputDecoration(labelText: 'Feature'),
                     items: FeatureKind.values
                         .map(
