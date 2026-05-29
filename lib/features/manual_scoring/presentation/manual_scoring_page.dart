@@ -47,7 +47,9 @@ class ManualScoringPage extends ConsumerWidget {
                             ),
                       ),
                       const SizedBox(height: 10),
-                      for (final int player in state.players)
+                      for (final int player in ([...state.players]
+                        ..sort((a, b) => (state.currentTotals[b] ?? 0)
+                            .compareTo(state.currentTotals[a] ?? 0))))
                         _PlayerScoreRow(
                           profile: profiles[player] ??
                               PlayerProfile.defaultFor(player),

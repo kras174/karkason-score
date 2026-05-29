@@ -211,7 +211,9 @@ class _StatusCard extends ConsumerWidget {
               'Текущий счёт',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
-            for (final int player in state.players)
+            for (final int player in ([...state.players]
+              ..sort((a, b) =>
+                  (state.totals[b] ?? 0).compareTo(state.totals[a] ?? 0))))
               _PlayerTotalRow(
                 profile:
                     profiles[player] ?? PlayerProfile.defaultFor(player),
