@@ -23,10 +23,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Carcassonne MVP Scorer'), findsOneWidget);
-    expect(find.text('+ Road'), findsOneWidget);
-    expect(find.text('+ City'), findsOneWidget);
-    expect(find.text('+ Monastery'), findsOneWidget);
-    expect(find.text('Endgame wizard'), findsOneWidget);
+    expect(find.text('Каркассон'), findsOneWidget);
+    expect(find.text('+ Дорога'), findsOneWidget);
+    expect(find.text('+ Город'), findsOneWidget);
+    expect(find.text('+ Монастырь'), findsOneWidget);
+    expect(find.text('Итоги игры'), findsOneWidget);
   });
 }

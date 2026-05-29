@@ -21,9 +21,9 @@ class _AppHomePageState extends State<AppHomePage> {
   ];
 
   static const List<String> _titles = <String>[
-    'Manual scoring',
-    'Local multiplayer',
-    'Photo scoring',
+    'Подсчёт очков',
+    'Мультиплеер',
+    'Фото-анализ',
   ];
 
   @override
@@ -59,15 +59,15 @@ class _AppHomePageState extends State<AppHomePage> {
         destinations: const <NavigationDestination>[
           NavigationDestination(
             icon: Icon(Icons.scoreboard),
-            label: 'Manual',
+            label: 'Очки',
           ),
           NavigationDestination(
             icon: Icon(Icons.wifi_tethering),
-            label: 'Multiplayer',
+            label: 'Мульти',
           ),
           NavigationDestination(
             icon: Icon(Icons.camera_alt),
-            label: 'Photo',
+            label: 'Фото',
           ),
         ],
       ),

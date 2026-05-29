@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/players/player_profile.dart';
 import '../../../core/rules/scoring_models.dart';
 
-class EndgameWizardPage extends StatefulWidget {
+class EndgameWizardPage extends ConsumerStatefulWidget {
   const EndgameWizardPage({
     required this.players,
     required this.initialInput,
@@ -13,10 +15,10 @@ class EndgameWizardPage extends StatefulWidget {
   final EndgameInput initialInput;
 
   @override
-  State<EndgameWizardPage> createState() => _EndgameWizardPageState();
+  ConsumerState<EndgameWizardPage> createState() => _EndgameWizardPageState();
 }
 
-class _EndgameWizardPageState extends State<EndgameWizardPage> {
+class _EndgameWizardPageState extends ConsumerState<EndgameWizardPage> {
   late final List<FeatureScoreDraft> _incompleteFeatures;
   late final List<FarmRegionDraft> _farmRegions;
 
@@ -33,15 +35,16 @@ class _EndgameWizardPageState extends State<EndgameWizardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final Map<int, PlayerProfile> profiles = ref.watch(playerProfilesProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Endgame Wizard'),
+        title: const Text('Итоги игры'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           const Text(
-            'Incomplete roads / cities / monasteries',
+            'Незавершённые объекты',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -49,6 +52,7 @@ class _EndgameWizardPageState extends State<EndgameWizardPage> {
             _IncompleteFeatureCard(
               draft: draft,
               players: widget.players,
+              profiles: profiles,
               onDelete: () {
                 setState(() => _incompleteFeatures.remove(draft));
               },
@@ -68,12 +72,12 @@ class _EndgameWizardPageState extends State<EndgameWizardPage> {
                 );
               },
               icon: const Icon(Icons.add),
-              label: const Text('Add incomplete feature'),
+              label: const Text('Добавить объект'),
             ),
           ),
           const SizedBox(height: 24),
           const Text(
-            'Farmers by field region',
+            'Фермеры по регионам полей',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -81,6 +85,7 @@ class _EndgameWizardPageState extends State<EndgameWizardPage> {
             _FarmRegionCard(
               draft: draft,
               players: widget.players,
+              profiles: profiles,
               onDelete: () {
                 setState(() => _farmRegions.remove(draft));
               },
@@ -102,7 +107,7 @@ class _EndgameWizardPageState extends State<EndgameWizardPage> {
                 );
               },
               icon: const Icon(Icons.add),
-              label: const Text('Add farm region'),
+              label: const Text('Добавить регион'),
             ),
           ),
         ],
@@ -121,10 +126,21 @@ class _EndgameWizardPageState extends State<EndgameWizardPage> {
               ),
             );
           },
-          child: const Text('Apply endgame scoring'),
+          child: const Text('Применить итоговый подсчёт'),
         ),
       ),
     );
+  }
+}
+
+String _featureLabel(FeatureKind feature) {
+  switch (feature) {
+    case FeatureKind.road:
+      return 'Дорога';
+    case FeatureKind.city:
+      return 'Город';
+    case FeatureKind.monastery:
+      return 'Монастырь';
   }
 }
 
@@ -200,11 +216,13 @@ class _IncompleteFeatureCard extends StatelessWidget {
   const _IncompleteFeatureCard({
     required this.draft,
     required this.players,
+    required this.profiles,
     required this.onDelete,
   });
 
   final FeatureScoreDraft draft;
   final List<int> players;
+  final Map<int, PlayerProfile> profiles;
   final VoidCallback onDelete;
 
   @override
@@ -220,13 +238,26 @@ class _IncompleteFeatureCard extends StatelessWidget {
                 Expanded(
                   child: DropdownButtonFormField<int>(
                     initialValue: draft.playerId,
-                    decoration: const InputDecoration(labelText: 'Player'),
+                    decoration: const InputDecoration(labelText: 'Игрок'),
                     items: players
                         .map(
-                          (id) => DropdownMenuItem<int>(
-                            value: id,
-                            child: Text('P$id'),
-                          ),
+                          (id) {
+                            final PlayerProfile profile =
+                                profiles[id] ?? PlayerProfile.defaultFor(id);
+                            return DropdownMenuItem<int>(
+                              value: id,
+                              child: Row(
+                                children: <Widget>[
+                                  CircleAvatar(
+                                    radius: 9,
+                                    backgroundColor: profile.color,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(profile.name),
+                                ],
+                              ),
+                            );
+                          },
                         )
                         .toList(growable: false),
                     onChanged: (int? value) {
@@ -240,12 +271,12 @@ class _IncompleteFeatureCard extends StatelessWidget {
                 Expanded(
                   child: DropdownButtonFormField<FeatureKind>(
                     initialValue: draft.feature,
-                    decoration: const InputDecoration(labelText: 'Feature'),
+                    decoration: const InputDecoration(labelText: 'Тип объекта'),
                     items: FeatureKind.values
                         .map(
                           (feature) => DropdownMenuItem<FeatureKind>(
                             value: feature,
-                            child: Text(feature.name),
+                            child: Text(_featureLabel(feature)),
                           ),
                         )
                         .toList(growable: false),
@@ -263,7 +294,7 @@ class _IncompleteFeatureCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: _IntField(
-                    label: 'Tiles',
+                    label: 'Тайлы',
                     initialValue: draft.tileCount,
                     onChanged: (value) => draft.tileCount = value,
                   ),
@@ -271,7 +302,7 @@ class _IncompleteFeatureCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _IntField(
-                    label: 'Shields',
+                    label: 'Щиты',
                     initialValue: draft.shieldCount,
                     onChanged: (value) => draft.shieldCount = value,
                   ),
@@ -279,7 +310,7 @@ class _IncompleteFeatureCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _IntField(
-                    label: 'Monastery cells',
+                    label: 'Клетки',
                     initialValue: draft.monasteryTilesCovered,
                     onChanged: (value) => draft.monasteryTilesCovered = value,
                   ),
@@ -291,7 +322,7 @@ class _IncompleteFeatureCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onDelete,
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Remove'),
+                label: const Text('Удалить'),
               ),
             ),
           ],
@@ -305,11 +336,13 @@ class _FarmRegionCard extends StatelessWidget {
   const _FarmRegionCard({
     required this.draft,
     required this.players,
+    required this.profiles,
     required this.onDelete,
   });
 
   final FarmRegionDraft draft;
   final List<int> players;
+  final Map<int, PlayerProfile> profiles;
   final VoidCallback onDelete;
 
   @override
@@ -325,14 +358,14 @@ class _FarmRegionCard extends StatelessWidget {
                 Expanded(
                   child: TextFormField(
                     initialValue: draft.regionId,
-                    decoration: const InputDecoration(labelText: 'Region id'),
+                    decoration: const InputDecoration(labelText: 'ID региона'),
                     onChanged: (value) => draft.regionId = value,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _IntField(
-                    label: 'Completed cities',
+                    label: 'Завершённых городов',
                     initialValue: draft.completedCitiesCount,
                     onChanged: (value) => draft.completedCitiesCount = value,
                   ),
@@ -345,15 +378,19 @@ class _FarmRegionCard extends StatelessWidget {
               runSpacing: 8,
               children: players
                   .map(
-                    (playerId) => SizedBox(
-                      width: 120,
-                      child: _IntField(
-                        label: 'P$playerId farmers',
-                        initialValue: draft.farmersByPlayer[playerId] ?? 0,
-                        onChanged: (value) =>
-                            draft.farmersByPlayer[playerId] = value,
-                      ),
-                    ),
+                    (playerId) {
+                      final PlayerProfile profile =
+                          profiles[playerId] ?? PlayerProfile.defaultFor(playerId);
+                      return SizedBox(
+                        width: 130,
+                        child: _IntField(
+                          label: '${profile.name} (фермеры)',
+                          initialValue: draft.farmersByPlayer[playerId] ?? 0,
+                          onChanged: (value) =>
+                              draft.farmersByPlayer[playerId] = value,
+                        ),
+                      );
+                    },
                   )
                   .toList(growable: false),
             ),
@@ -362,7 +399,7 @@ class _FarmRegionCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onDelete,
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Remove'),
+                label: const Text('Удалить'),
               ),
             ),
           ],

@@ -20,14 +20,14 @@ class PhotoScoringPage extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
       children: <Widget>[
         Text(
-          'Photo scoring pipeline',
+          'Фото-анализ',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
         ),
         const SizedBox(height: 10),
-        Text('Status: ${state.status.name}'),
-        if (state.modelName != null) Text('Model: ${state.modelName}'),
+        Text('Статус: ${_pipelineStatusLabel(state.status)}'),
+        if (state.modelName != null) Text('Модель: ${state.modelName}'),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -35,15 +35,15 @@ class PhotoScoringPage extends ConsumerWidget {
           children: <Widget>[
             Chip(
               avatar: const Icon(Icons.memory, size: 18),
-              label: Text(state.modelName ?? 'Mock model'),
+              label: Text(state.modelName ?? 'Тест-модель'),
             ),
             const Chip(
               avatar: Icon(Icons.tune, size: 18),
-              label: Text('Correction enabled'),
+              label: Text('Корректировка доступна'),
             ),
             Chip(
               avatar: const Icon(Icons.timer, size: 18),
-              label: Text('${state.performanceSamples.length} metrics'),
+              label: Text('${state.performanceSamples.length} метрик'),
             ),
           ],
         ),
@@ -53,7 +53,7 @@ class PhotoScoringPage extends ConsumerWidget {
               ? null
               : controller.runPipeline,
           icon: const Icon(Icons.camera_alt),
-          label: const Text('Capture and analyze photo'),
+          label: const Text('Сфотографировать и анализировать'),
         ),
         if (state.error != null) ...<Widget>[
           const SizedBox(height: 8),
@@ -72,7 +72,7 @@ class PhotoScoringPage extends ConsumerWidget {
         if (state.pipelineSteps.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           Text(
-            'OpenCV preprocessing steps',
+            'Этапы обработки (OpenCV)',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -88,7 +88,7 @@ class PhotoScoringPage extends ConsumerWidget {
         if (state.performanceSamples.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           Text(
-            'Latency metrics',
+            'Метрики задержки',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -98,14 +98,14 @@ class PhotoScoringPage extends ConsumerWidget {
         ],
         const SizedBox(height: 18),
         Text(
-          'Correction UI',
+          'Корректировка результатов',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
         ),
         const SizedBox(height: 6),
         if (state.detectedItems.isEmpty)
-          const Text('No detections yet. Run the pipeline first.')
+          const Text('Нет данных. Сначала запустите анализ.')
         else
           ...state.detectedItems.map(
             (DetectedBoardItem item) => _DetectedItemCard(
@@ -205,14 +205,14 @@ class _DetectedItemCardState extends State<_DetectedItemCard> {
             const SizedBox(height: 6),
             TextField(
               controller: _labelController,
-              decoration: const InputDecoration(labelText: 'Detected label'),
+              decoration: const InputDecoration(labelText: 'Метка объекта'),
               onChanged: (String value) => widget.onChanged(label: value),
             ),
             const SizedBox(height: 6),
             TextField(
               controller: _playerController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Owner player'),
+              decoration: const InputDecoration(labelText: 'Владелец'),
               onChanged: (String value) {
                 final int? parsed = int.tryParse(value);
                 if (parsed != null) {
@@ -222,7 +222,7 @@ class _DetectedItemCardState extends State<_DetectedItemCard> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Confidence: ${(confidence * 100).toStringAsFixed(0)}%',
+              'Уверенность: ${(confidence * 100).toStringAsFixed(0)}%',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: _confidenceColor(confidence),
@@ -249,13 +249,26 @@ class _DetectedItemCardState extends State<_DetectedItemCard> {
               child: TextButton.icon(
                 onPressed: widget.onRemove,
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Remove item'),
+                label: const Text('Удалить'),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+String _pipelineStatusLabel(PhotoPipelineStatus status) {
+  switch (status) {
+    case PhotoPipelineStatus.idle:
+      return 'ожидание';
+    case PhotoPipelineStatus.running:
+      return 'выполняется';
+    case PhotoPipelineStatus.readyForCorrection:
+      return 'готово к проверке';
+    case PhotoPipelineStatus.failed:
+      return 'ошибка';
   }
 }
 

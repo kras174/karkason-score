@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/players/player_profile.dart';
 import '../application/multiplayer_session_controller.dart';
 import '../domain/sync_event.dart';
 
@@ -29,18 +30,19 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
     final MultiplayerSessionController controller = ref.read(
       multiplayerSessionControllerProvider.notifier,
     );
+    final Map<int, PlayerProfile> profiles = ref.watch(playerProfilesProvider);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
       children: <Widget>[
         Text(
-          'Local multiplayer (MVP abstraction)',
+          'Мультиплеер',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
         ),
         const SizedBox(height: 10),
-        Text('Device ID: ${state.deviceId}'),
+        Text('ID устройства: ${state.deviceId}'),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -48,15 +50,15 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
           children: <Widget>[
             Chip(
               avatar: const Icon(Icons.hub, size: 18),
-              label: Text('Mode: ${state.status.name}'),
+              label: Text('Режим: ${_statusLabel(state.status)}'),
             ),
             Chip(
               avatar: const Icon(Icons.group, size: 18),
-              label: Text('${state.players.length} players'),
+              label: Text(_playersLabel(state.players.length)),
             ),
             const Chip(
               avatar: Icon(Icons.shield, size: 18),
-              label: Text('Conflict-safe log'),
+              label: Text('Синхронизация'),
             ),
           ],
         ),
@@ -68,12 +70,12 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
             FilledButton.icon(
               onPressed: () => controller.startHosting(),
               icon: const Icon(Icons.wifi_tethering),
-              label: const Text('Host session'),
+              label: const Text('Создать сессию'),
             ),
             OutlinedButton.icon(
               onPressed: () => _showJoinDialog(context, controller),
               icon: const Icon(Icons.qr_code_2),
-              label: const Text('Join by QR payload'),
+              label: const Text('Войти по QR'),
             ),
           ],
         ),
@@ -101,6 +103,7 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
         const SizedBox(height: 16),
         _AdjustmentCard(
           players: state.players,
+          profiles: profiles,
           onAddDelta: (int playerId, int delta) async {
             await controller.addScoreDelta(
               playerId: playerId,
@@ -116,18 +119,18 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
             delta: 2,
           ),
           icon: const Icon(Icons.bug_report),
-          label: const Text('Inject mock remote update'),
+          label: const Text('Тест: удалённое обновление'),
         ),
         const SizedBox(height: 18),
         Text(
-          'Event log',
+          'Журнал событий',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
         ),
         const SizedBox(height: 8),
         if (state.eventLog.isEmpty)
-          const Text('No multiplayer events yet.')
+          const Text('Событий пока нет.')
         else
           ...state.eventLog.reversed.map(
             (MultiplayerSyncEvent event) => Card(
@@ -155,23 +158,23 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Join multiplayer session'),
+          title: const Text('Войти в сессию'),
           content: TextField(
             controller: _joinPayloadController,
             maxLines: 5,
             minLines: 3,
             decoration: const InputDecoration(
-              hintText: 'Paste QR payload JSON',
+              hintText: 'Вставьте JSON из QR-кода',
             ),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: const Text('Отмена'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Join'),
+              child: const Text('Войти'),
             ),
           ],
         );
@@ -185,7 +188,7 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
   }
 }
 
-class _StatusCard extends StatelessWidget {
+class _StatusCard extends ConsumerWidget {
   const _StatusCard({
     required this.state,
   });
@@ -193,45 +196,31 @@ class _StatusCard extends StatelessWidget {
   final MultiplayerSessionState state;
 
   @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Map<int, PlayerProfile> profiles = ref.watch(playerProfilesProvider);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Status: ${state.status.name}'),
-            if (state.sessionId != null) Text('Session: ${state.sessionId}'),
+            Text('Статус: ${_statusLabel(state.status)}'),
+            if (state.sessionId != null) Text('Сессия: ${state.sessionId}'),
             const SizedBox(height: 10),
             const Text(
-              'Live totals',
+              'Текущий счёт',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             for (final int player in state.players)
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: _playerAccent(player).withValues(alpha: 0.14),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(child: Text('Player $player')),
-                    Text(
-                      '${state.totals[player] ?? 0}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
+              _PlayerTotalRow(
+                profile:
+                    profiles[player] ?? PlayerProfile.defaultFor(player),
+                score: state.totals[player] ?? 0,
               ),
             if (state.bootstrapPayload != null) ...<Widget>[
               const SizedBox(height: 8),
               const Text(
-                'QR bootstrap payload:',
+                'QR данные сессии:',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               SelectableText(state.bootstrapPayload!),
@@ -243,16 +232,63 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-Color _playerAccent(int playerId) {
-  const List<Color> palette = <Color>[
-    Color(0xFF2E7D32),
-    Color(0xFF1565C0),
-    Color(0xFF6A1B9A),
-    Color(0xFFE65100),
-    Color(0xFFAD1457),
-    Color(0xFF00838F),
-  ];
-  return palette[(playerId - 1) % palette.length];
+class _PlayerTotalRow extends StatelessWidget {
+  const _PlayerTotalRow({required this.profile, required this.score});
+
+  final PlayerProfile profile;
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: profile.color.withValues(alpha: 0.14),
+      ),
+      child: Row(
+        children: <Widget>[
+          CircleAvatar(
+            radius: 12,
+            backgroundColor: profile.color,
+            foregroundColor: Colors.white,
+            child: Text(
+              profile.name.isNotEmpty
+                  ? profile.name[0].toUpperCase()
+                  : '${profile.id}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(profile.name)),
+          Text(
+            '$score',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _statusLabel(MultiplayerConnectionStatus status) {
+  switch (status) {
+    case MultiplayerConnectionStatus.disconnected:
+      return 'не подключён';
+    case MultiplayerConnectionStatus.hosting:
+      return 'хост';
+    case MultiplayerConnectionStatus.joined:
+      return 'подключён';
+  }
+}
+
+String _playersLabel(int n) {
+  if (n >= 2 && n <= 4) return '$n игрока';
+  return '$n игроков';
 }
 
 class _PlayersPicker extends StatelessWidget {
@@ -268,14 +304,14 @@ class _PlayersPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return DropdownButtonFormField<int>(
       initialValue: currentCount,
-      decoration: const InputDecoration(labelText: 'Players in session'),
+      decoration: const InputDecoration(labelText: 'Игроки'),
       items: List<DropdownMenuItem<int>>.generate(
         5,
         (int index) {
           final int count = index + 2;
           return DropdownMenuItem<int>(
             value: count,
-            child: Text('$count players'),
+            child: Text(_playersLabel(count)),
           );
         },
       ),
@@ -292,11 +328,13 @@ class _PlayersPicker extends StatelessWidget {
 class _AdjustmentCard extends StatefulWidget {
   const _AdjustmentCard({
     required this.players,
+    required this.profiles,
     required this.onAddDelta,
     required this.onUndo,
   });
 
   final List<int> players;
+  final Map<int, PlayerProfile> profiles;
   final Future<void> Function(int playerId, int delta) onAddDelta;
   final Future<void> Function() onUndo;
 
@@ -331,13 +369,26 @@ class _AdjustmentCardState extends State<_AdjustmentCard> {
           children: <Widget>[
             DropdownButtonFormField<int>(
               initialValue: _selectedPlayer,
-              decoration: const InputDecoration(labelText: 'Player'),
+              decoration: const InputDecoration(labelText: 'Игрок'),
               items: widget.players
                   .map(
-                    (int playerId) => DropdownMenuItem<int>(
-                      value: playerId,
-                      child: Text('Player $playerId'),
-                    ),
+                    (int playerId) {
+                      final PlayerProfile profile = widget.profiles[playerId] ??
+                          PlayerProfile.defaultFor(playerId);
+                      return DropdownMenuItem<int>(
+                        value: playerId,
+                        child: Row(
+                          children: <Widget>[
+                            CircleAvatar(
+                              radius: 10,
+                              backgroundColor: profile.color,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(profile.name),
+                          ],
+                        ),
+                      );
+                    },
                   )
                   .toList(growable: false),
               onChanged: (int? value) {
@@ -349,7 +400,7 @@ class _AdjustmentCardState extends State<_AdjustmentCard> {
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
               initialValue: _delta,
-              decoration: const InputDecoration(labelText: 'Points delta'),
+              decoration: const InputDecoration(labelText: 'Изменение очков'),
               items: const <DropdownMenuItem<int>>[
                 DropdownMenuItem<int>(value: -4, child: Text('-4')),
                 DropdownMenuItem<int>(value: -2, child: Text('-2')),
@@ -372,12 +423,12 @@ class _AdjustmentCardState extends State<_AdjustmentCard> {
               children: <Widget>[
                 FilledButton(
                   onPressed: () => widget.onAddDelta(_selectedPlayer, _delta),
-                  child: const Text('Apply event'),
+                  child: const Text('Применить'),
                 ),
                 OutlinedButton.icon(
                   onPressed: widget.onUndo,
                   icon: const Icon(Icons.undo),
-                  label: const Text('Undo'),
+                  label: const Text('Отменить'),
                 ),
               ],
             ),

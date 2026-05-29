@@ -24,9 +24,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Manual'), findsOneWidget);
-    expect(find.text('Multiplayer'), findsOneWidget);
-    expect(find.text('Photo'), findsOneWidget);
+    expect(find.text('Очки'), findsAtLeastNWidgets(1));
+    expect(find.text('Мульти'), findsOneWidget);
+    expect(find.text('Фото'), findsOneWidget);
   });
 }
 
