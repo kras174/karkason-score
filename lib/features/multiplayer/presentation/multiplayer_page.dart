@@ -22,6 +22,7 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     final MultiplayerSessionState state = ref.watch(
       multiplayerSessionControllerProvider,
     );
@@ -30,18 +31,39 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
     );
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
       children: <Widget>[
-        const Text(
+        Text(
           'Local multiplayer (MVP abstraction)',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Text('Device ID: ${state.deviceId}'),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
+          children: <Widget>[
+            Chip(
+              avatar: const Icon(Icons.hub, size: 18),
+              label: Text('Mode: ${state.status.name}'),
+            ),
+            Chip(
+              avatar: const Icon(Icons.group, size: 18),
+              label: Text('${state.players.length} players'),
+            ),
+            const Chip(
+              avatar: Icon(Icons.shield, size: 18),
+              label: Text('Conflict-safe log'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
           children: <Widget>[
             FilledButton.icon(
               onPressed: () => controller.startHosting(),
@@ -55,21 +77,28 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         _StatusCard(state: state),
         if (state.lastError != null) ...<Widget>[
           const SizedBox(height: 8),
-          Text(
-            state.lastError!,
-            style: const TextStyle(color: Colors.redAccent),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.errorContainer.withValues(alpha: 0.45),
+            ),
+            child: Text(
+              state.lastError!,
+              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         _PlayersPicker(
           currentCount: state.players.length,
           onChanged: controller.setPlayersCount,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         _AdjustmentCard(
           players: state.players,
           onAddDelta: (int playerId, int delta) async {
@@ -80,7 +109,7 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
           },
           onUndo: controller.undoLatestScoringEvent,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         FilledButton.tonalIcon(
           onPressed: () => controller.injectMockRemoteDelta(
             playerId: state.players.first,
@@ -89,20 +118,28 @@ class _MultiplayerPageState extends ConsumerState<MultiplayerPage> {
           icon: const Icon(Icons.bug_report),
           label: const Text('Inject mock remote update'),
         ),
-        const SizedBox(height: 16),
-        const Text(
+        const SizedBox(height: 18),
+        Text(
           'Event log',
-          style: TextStyle(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
         const SizedBox(height: 8),
         if (state.eventLog.isEmpty)
           const Text('No multiplayer events yet.')
         else
           ...state.eventLog.reversed.map(
-            (MultiplayerSyncEvent event) => ListTile(
-              dense: true,
-              title: Text('${event.type.name} @${event.lamportClock}'),
-              subtitle: Text(event.payload.toString()),
+            (MultiplayerSyncEvent event) => Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                title: Text('${event.type.name} @${event.lamportClock}'),
+                subtitle: Text(event.payload.toString()),
+              ),
             ),
           ),
       ],
@@ -157,21 +194,40 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text('Status: ${state.status.name}'),
             if (state.sessionId != null) Text('Session: ${state.sessionId}'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             const Text(
               'Live totals',
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             for (final int player in state.players)
-              Text('Player $player: ${state.totals[player] ?? 0}'),
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: _playerAccent(player).withValues(alpha: 0.14),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(child: Text('Player $player')),
+                    Text(
+                      '${state.totals[player] ?? 0}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (state.bootstrapPayload != null) ...<Widget>[
               const SizedBox(height: 8),
               const Text(
@@ -185,6 +241,18 @@ class _StatusCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _playerAccent(int playerId) {
+  const List<Color> palette = <Color>[
+    Color(0xFF2E7D32),
+    Color(0xFF1565C0),
+    Color(0xFF6A1B9A),
+    Color(0xFFE65100),
+    Color(0xFFAD1457),
+    Color(0xFF00838F),
+  ];
+  return palette[(playerId - 1) % palette.length];
 }
 
 class _PlayersPicker extends StatelessWidget {

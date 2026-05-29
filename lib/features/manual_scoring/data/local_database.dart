@@ -132,7 +132,7 @@ class ManualScoringDatabase {
 }
 
 class _ManualScoringDriftDatabase extends GeneratedDatabase {
-  _ManualScoringDriftDatabase(QueryExecutor executor) : super(executor);
+  _ManualScoringDriftDatabase(super.executor);
 
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const <TableInfo<Table, Object?>>[];

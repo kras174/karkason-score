@@ -10,22 +10,44 @@ class PhotoScoringPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
     final PhotoScoringState state = ref.watch(photoScoringControllerProvider);
     final PhotoScoringController controller = ref.read(
       photoScoringControllerProvider.notifier,
     );
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
       children: <Widget>[
-        const Text(
+        Text(
           'Photo scoring pipeline',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Text('Status: ${state.status.name}'),
         if (state.modelName != null) Text('Model: ${state.modelName}'),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            Chip(
+              avatar: const Icon(Icons.memory, size: 18),
+              label: Text(state.modelName ?? 'Mock model'),
+            ),
+            const Chip(
+              avatar: Icon(Icons.tune, size: 18),
+              label: Text('Correction enabled'),
+            ),
+            Chip(
+              avatar: const Icon(Icons.timer, size: 18),
+              label: Text('${state.performanceSamples.length} metrics'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: state.status == PhotoPipelineStatus.running
               ? null
@@ -35,33 +57,51 @@ class PhotoScoringPage extends ConsumerWidget {
         ),
         if (state.error != null) ...<Widget>[
           const SizedBox(height: 8),
-          Text(
-            state.error!,
-            style: const TextStyle(color: Colors.redAccent),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.errorContainer.withValues(alpha: 0.45),
+            ),
+            child: Text(
+              state.error!,
+              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            ),
           ),
         ],
         if (state.pipelineSteps.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
-          const Text(
+          const SizedBox(height: 16),
+          Text(
             'OpenCV preprocessing steps',
-            style: TextStyle(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
           ),
           const SizedBox(height: 6),
-          ...state.pipelineSteps.map((String step) => Text('- $step')),
+          ...state.pipelineSteps.map(
+            (String step) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('- $step'),
+            ),
+          ),
         ],
         if (state.performanceSamples.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
-          const Text(
+          const SizedBox(height: 16),
+          Text(
             'Latency metrics',
-            style: TextStyle(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
           ),
           const SizedBox(height: 6),
           ...state.performanceSamples.map(_metricTile),
         ],
-        const SizedBox(height: 16),
-        const Text(
+        const SizedBox(height: 18),
+        Text(
           'Correction UI',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
         const SizedBox(height: 6),
         if (state.detectedItems.isEmpty)
@@ -90,11 +130,14 @@ class PhotoScoringPage extends ConsumerWidget {
   }
 
   Widget _metricTile(PerformanceSample sample) {
-    return ListTile(
-      dense: true,
-      title: Text(sample.name),
-      subtitle: sample.metadata.isEmpty ? null : Text(sample.metadata.toString()),
-      trailing: Text('${sample.elapsedMs}ms'),
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        title: Text(sample.name),
+        subtitle: sample.metadata.isEmpty ? null : Text(sample.metadata.toString()),
+        trailing: Text('${sample.elapsedMs}ms'),
+      ),
     );
   }
 }
@@ -152,8 +195,9 @@ class _DetectedItemCardState extends State<_DetectedItemCard> {
   Widget build(BuildContext context) {
     final double confidence = widget.item.confidence.clamp(0.0, 1.0);
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -179,9 +223,18 @@ class _DetectedItemCardState extends State<_DetectedItemCard> {
             const SizedBox(height: 8),
             Text(
               'Confidence: ${(confidence * 100).toStringAsFixed(0)}%',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: _confidenceColor(confidence),
+              ),
             ),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: confidence),
+            LinearProgressIndicator(
+              value: confidence,
+              borderRadius: BorderRadius.circular(6),
+              minHeight: 8,
+              valueColor: AlwaysStoppedAnimation<Color>(_confidenceColor(confidence)),
+            ),
             const SizedBox(height: 8),
             Slider(
               value: confidence,
@@ -204,4 +257,14 @@ class _DetectedItemCardState extends State<_DetectedItemCard> {
       ),
     );
   }
+}
+
+Color _confidenceColor(double confidence) {
+  if (confidence >= 0.8) {
+    return const Color(0xFF2E7D32);
+  }
+  if (confidence >= 0.55) {
+    return const Color(0xFFF9A825);
+  }
+  return const Color(0xFFC62828);
 }

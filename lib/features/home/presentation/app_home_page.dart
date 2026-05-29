@@ -28,12 +28,30 @@ class _AppHomePageState extends State<AppHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_selectedIndex]),
+        flexibleSpace: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: <Color>[
+                theme.colorScheme.surface,
+                theme.colorScheme.surfaceContainerLowest,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
       ),
-      body: _pages[_selectedIndex],
+      body: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+        child: _pages[_selectedIndex],
+      ),
       bottomNavigationBar: NavigationBar(
+        height: 76,
+        elevation: 2,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (int index) {
           setState(() => _selectedIndex = index);
