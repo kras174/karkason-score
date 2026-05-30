@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/game_snapshot/game_snapshot.dart';
+import '../../../core/players/player_profile.dart';
 import '../../../core/rules/rules_profile.dart';
 import '../../../core/rules/scoring_engine.dart';
 import '../../../core/rules/scoring_models.dart';
@@ -126,6 +128,34 @@ class ManualScoringController extends AsyncNotifier<ManualScoringState> {
         players: current.players,
         duringGameEvents: events,
         endgameInput: current.endgameInput,
+      ),
+    );
+  }
+
+  Future<void> importSnapshot(GameSnapshot snapshot) async {
+    final ManualScoringRepository repository =
+        await ref.read(manualScoringRepositoryProvider.future);
+    await repository.clearAll();
+    for (final FeatureScoreEvent event in snapshot.events) {
+      await repository.appendFeatureEvent(event);
+    }
+
+    final List<int> players = snapshot.profiles
+        .map((PlayerProfile p) => p.id)
+        .toList(growable: false);
+
+    final PlayerProfilesNotifier notifier =
+        ref.read(playerProfilesProvider.notifier);
+    for (final PlayerProfile profile in snapshot.profiles) {
+      notifier.updateName(profile.id, profile.name);
+      notifier.updateColor(profile.id, profile.color);
+    }
+
+    state = AsyncData<ManualScoringState>(
+      _recompute(
+        players: players,
+        duringGameEvents: snapshot.events,
+        endgameInput: const EndgameInput(),
       ),
     );
   }

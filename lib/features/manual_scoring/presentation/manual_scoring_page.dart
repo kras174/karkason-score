@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/game_snapshot/game_snapshot.dart';
 import '../../../core/players/player_profile.dart';
 import '../../../core/rules/scoring_models.dart';
 import '../application/manual_scoring_controller.dart';
+import '../../sharing/presentation/scan_page.dart';
+import '../../sharing/presentation/share_sheet.dart';
 import 'endgame_wizard_page.dart';
 
 // ─── Page ────────────────────────────────────────────────────────────────────
@@ -60,6 +63,57 @@ class _ManualScoringPageState extends ConsumerState<ManualScoringPage> {
       _expandedPlayerId = null;
       _expandedFeature = null;
     });
+  }
+
+  Future<void> _shareGame(
+      BuildContext context, ManualScoringState state) async {
+    final Map<int, PlayerProfile> profiles = ref.read(playerProfilesProvider);
+    final GameSnapshot snapshot = GameSnapshot(
+      profiles: state.players
+          .map((int id) =>
+              profiles[id] ?? PlayerProfile.defaultFor(id))
+          .toList(growable: false),
+      events: state.duringGameEvents,
+    );
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ShareSheet(snapshot: snapshot),
+    );
+  }
+
+  Future<void> _scanGame(BuildContext context) async {
+    final GameSnapshot? snapshot = await Navigator.of(context).push<GameSnapshot>(
+      MaterialPageRoute<GameSnapshot>(builder: (_) => const ScanPage()),
+    );
+    if (snapshot == null || !context.mounted) return;
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('Импортировать игру?'),
+        content: Text(
+          'Будет загружена игра: ${snapshot.profiles.map((p) => p.name).join(', ')}.\n'
+          'Текущие данные будут заменены.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Импортировать'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    _collapse();
+    await ref
+        .read(manualScoringControllerProvider.notifier)
+        .importSnapshot(snapshot);
   }
 
   Future<void> _confirmNewGame(BuildContext context) async {
@@ -155,6 +209,26 @@ class _ManualScoringPageState extends ConsumerState<ManualScoringPage> {
                     },
                     icon: const Icon(Icons.flag),
                     label: const Text('Итоги игры'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _shareGame(context, state),
+                    icon: const Icon(Icons.qr_code, size: 18),
+                    label: const Text('Поделиться'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _scanGame(context),
+                    icon: const Icon(Icons.qr_code_scanner, size: 18),
+                    label: const Text('Сканировать'),
                   ),
                 ),
               ],
