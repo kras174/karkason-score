@@ -321,7 +321,9 @@ class _PlayerScoringCardState extends State<_PlayerScoringCard> {
             ),
             const SizedBox(height: 10),
             // ── Feature chips ──
-            Row(
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: <Widget>[
                 _FeatureChip(
                   label: 'Дорога',
@@ -329,14 +331,12 @@ class _PlayerScoringCardState extends State<_PlayerScoringCard> {
                   isActive: widget.expandedFeature == FeatureKind.road,
                   onTap: () => widget.onFeatureTap(FeatureKind.road),
                 ),
-                const SizedBox(width: 6),
                 _FeatureChip(
                   label: 'Город',
                   color: color,
                   isActive: widget.expandedFeature == FeatureKind.city,
                   onTap: () => widget.onFeatureTap(FeatureKind.city),
                 ),
-                const SizedBox(width: 6),
                 _FeatureChip(
                   label: 'Монастырь',
                   badge: '+9',
@@ -395,7 +395,7 @@ class _PlayerScoringCardState extends State<_PlayerScoringCard> {
                             ),
                             if (widget.expandedFeature ==
                                 FeatureKind.city) ...<Widget>[
-                              const SizedBox(width: 20),
+                              const SizedBox(width: 12),
                               _Stepper(
                                 label: 'Щиты',
                                 value: _shields,
@@ -406,33 +406,36 @@ class _PlayerScoringCardState extends State<_PlayerScoringCard> {
                                     setState(() => _shields++),
                               ),
                             ],
-                            const Spacer(),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: color,
-                                minimumSize: const Size(72, 44),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16),
-                              ),
-                              onPressed: () => widget.onConfirm(
-                                FeatureScoreEvent(
-                                  playerId: widget.profile.id,
-                                  feature: widget.expandedFeature!,
-                                  phase: ScorePhase.duringGame,
-                                  tileCount: _tiles,
-                                  shieldCount: _shields,
-                                  hasInn: _hasInn,
-                                  hasCathedral: _hasCathedral,
-                                ),
-                              ),
-                              child: Text(
-                                '+${_previewScore()}',
-                                style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: color,
+                              minimumSize: const Size(88, 44),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20),
+                            ),
+                            onPressed: () => widget.onConfirm(
+                              FeatureScoreEvent(
+                                playerId: widget.profile.id,
+                                feature: widget.expandedFeature!,
+                                phase: ScorePhase.duringGame,
+                                tileCount: _tiles,
+                                shieldCount: _shields,
+                                hasInn: _hasInn,
+                                hasCathedral: _hasCathedral,
                               ),
                             ),
-                          ],
+                            child: Text(
+                              '+${_previewScore()}',
+                              style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800),
+                            ),
+                          ),
                         ),
                       ],
                     )
